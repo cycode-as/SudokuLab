@@ -39,3 +39,7 @@ Thumbs.db
 
 Kiro
 .kiro
+
+# Runtime data and logs
+data/benchmark_results.json
+logs/

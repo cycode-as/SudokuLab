@@ -5,6 +5,13 @@ import type { AggregateStats } from '../types'
 
 const NAV_CARDS = [
   {
+    title: 'Play Sudoku',
+    to: '/play',
+    description: 'Solve puzzles interactively with hints, undo, and answer checking',
+    icon: '🎮',
+    accent: 'bg-teal',
+  },
+  {
     title: 'Sudoku Solver',
     to: '/solver',
     description: 'Solve puzzles and watch the algorithm step by step',
@@ -120,7 +127,7 @@ export default function Dashboard() {
         <h2 className="text-xs font-bold uppercase tracking-widest text-muted mb-3 px-1">
           Explore
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {NAV_CARDS.map(({ title, to, description, icon, accent }) => (
             <Link
               key={title}

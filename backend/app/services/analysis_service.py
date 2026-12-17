@@ -1,91 +1,109 @@
-"""Analysis service — cross-job aggregation for the analysis endpoints."""
+
+"""Analysis service — aggregates benchmark repetitions across puzzles."""
 
 from __future__ import annotations
 
+import statistics
+from collections import defaultdict
+
 from app.models.benchmark import AggregateStats
-from app.services import benchmark_service
+from app.services import benchmark_service, puzzle_service
+
+
+_METRIC_NAMES = [
+    "recursive_calls",
+    "candidate_placements",
+    "backtracks",
+    "dead_ends",
+    "candidate_checks",
+    "max_recursion_depth",
+    "execution_time",
+]
 
 
 def get_summary() -> list[AggregateStats]:
-    """Return all aggregate statistics from every completed benchmark job.
+    """Aggregate raw benchmark repetitions across all completed puzzles.
 
-    Each AggregateStats entry already contains algorithm, difficulty,
-    metric_name, median, average, minimum, and maximum — so the flat list
-    is all the grouping the summary endpoint needs.
-
-    Returns an empty list when no completed jobs exist.
+    Each result combines all repetitions from all completed puzzles
+    belonging to the same difficulty and algorithm.
     """
     completed_jobs = benchmark_service.get_all_completed()
-    result: list[AggregateStats] = []
+
+    # (difficulty, algorithm, metric) -> raw measured values
+    grouped_values: dict[tuple[str, str, str], list[float]] = defaultdict(list)
+
     for job in completed_jobs:
-        result.extend(job.aggregates)
-    return result
+        puzzle = puzzle_service.get_by_id(job.puzzle_id)
+        if puzzle is None:
+            continue
+
+        difficulty = puzzle.difficulty.value
+
+        for result in job.results:
+            for metric_name in _METRIC_NAMES:
+                value = float(getattr(result.metrics, metric_name))
+                key = (difficulty, result.algorithm, metric_name)
+                grouped_values[key].append(value)
+
+    summary: list[AggregateStats] = []
+
+    for (difficulty, algorithm, metric_name), values in sorted(
+        grouped_values.items()
+    ):
+        if not values:
+            continue
+
+        summary.append(
+            AggregateStats(
+                algorithm=algorithm,
+                difficulty=difficulty,
+                metric_name=metric_name,
+                median=statistics.median(values),
+                average=statistics.mean(values),
+                minimum=min(values),
+                maximum=max(values),
+            )
+        )
+
+    return summary
 
 
 def get_comparison() -> list[dict]:
-    """Return a side-by-side comparison of Standard vs MRV per difficulty/metric.
-
-    Each element has the shape::
-
-        {
-            "difficulty":  str,
-            "metric_name": str,
-            "standard":    {"median": float, "average": float,
-                            "minimum": float, "maximum": float},
-            "mrv":         {"median": float, "average": float,
-                            "minimum": float, "maximum": float},
-        }
-
-    Pairs are built from the flat aggregates returned by :func:`get_summary`.
-    Only rows that have entries for *both* algorithms are included; this
-    naturally handles partially-completed data or jobs where only one
-    algorithm ran.
-
-    Returns an empty list when no completed jobs exist.
-    """
+    """Return Standard vs MRV statistics for every difficulty and metric."""
     all_aggregates = get_summary()
-    if not all_aggregates:
-        return []
 
-    # Index aggregates by (difficulty, metric_name, algorithm)
-    index: dict[tuple[str, str, str], AggregateStats] = {}
-    for agg in all_aggregates:
-        key = (agg.difficulty, agg.metric_name, agg.algorithm)
-        # Last write wins when multiple jobs cover the same (difficulty, metric,
-        # algorithm) combination.  For a richer merge (e.g. re-aggregation),
-        # a future enhancement could pool values across jobs; for the current
-        # spec a flat list of job aggregates is sufficient.
-        index[key] = agg
-
-    # Collect all (difficulty, metric_name) pairs present in the data
-    pairs: set[tuple[str, str]] = {
-        (agg.difficulty, agg.metric_name) for agg in all_aggregates
+    index = {
+        (item.difficulty, item.metric_name, item.algorithm): item
+        for item in all_aggregates
     }
 
-    comparison: list[dict] = []
-    for difficulty, metric_name in sorted(pairs):
-        standard_agg = index.get((difficulty, metric_name, "standard"))
-        mrv_agg = index.get((difficulty, metric_name, "mrv"))
+    pairs = {
+        (item.difficulty, item.metric_name)
+        for item in all_aggregates
+    }
 
-        if standard_agg is None or mrv_agg is None:
-            # Skip incomplete pairs
+    comparison = []
+
+    for difficulty, metric_name in sorted(pairs):
+        standard = index.get((difficulty, metric_name, "standard"))
+        mrv = index.get((difficulty, metric_name, "mrv"))
+
+        if standard is None or mrv is None:
             continue
 
-        def _stats(a: AggregateStats) -> dict:
+        def stats(item: AggregateStats) -> dict:
             return {
-                "median":  a.median,
-                "average": a.average,
-                "minimum": a.minimum,
-                "maximum": a.maximum,
+                "median": item.median,
+                "average": item.average,
+                "minimum": item.minimum,
+                "maximum": item.maximum,
             }
 
-        comparison.append(
-            {
-                "difficulty":  difficulty,
-                "metric_name": metric_name,
-                "standard":    _stats(standard_agg),
-                "mrv":         _stats(mrv_agg),
-            }
-        )
+        comparison.append({
+            "difficulty": difficulty,
+            "metric_name": metric_name,
+            "standard": stats(standard),
+            "mrv": stats(mrv),
+        })
 
     return comparison

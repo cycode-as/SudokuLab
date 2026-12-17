@@ -5,6 +5,10 @@ import re
 from fastapi import APIRouter, HTTPException
 
 from app.models.requests import (
+    CheckCellRequest,
+    CheckCellResponse,
+    HintRequest,
+    HintResponse,
     SolveRequest,
     SolveResponse,
     ValidateRequest,
@@ -198,3 +202,48 @@ def visualize(body: VisualizeRequest) -> VisualizeResponse:
         steps = [s for s in steps if s.step_type.value in _KEY_TYPES]
 
     return VisualizeResponse(steps=steps, metrics=metrics)
+
+
+@router.post("/check", response_model=CheckCellResponse)
+def check_cell(body: CheckCellRequest) -> CheckCellResponse:
+    """Return whether a digit is the correct answer for a specific cell.
+
+    Solves the original puzzle and compares the solution at (row, col).
+    The full solution is never returned — only a boolean.
+    """
+    if not (0 <= body.row <= 8 and 0 <= body.col <= 8):
+        raise HTTPException(status_code=422, detail="row and col must be 0–8.")
+    if not (1 <= body.digit <= 9):
+        raise HTTPException(status_code=422, detail="digit must be 1–9.")
+
+    _parse_grid(body.grid)
+    solver = StandardSolver()
+    solution, _, _ = solver.solve(body.grid)
+    if solution is None:
+        raise HTTPException(status_code=422, detail="Puzzle has no solution.")
+
+    correct_digit = int(solution[body.row * 9 + body.col])
+    return CheckCellResponse(correct=body.digit == correct_digit)
+
+
+@router.post("/hint", response_model=HintResponse)
+def hint(body: HintRequest) -> HintResponse:
+    """Return the correct digit for a single empty cell.
+
+    Only the digit for the requested cell is returned.
+    The full solution string is never exposed.
+    """
+    if not (0 <= body.row <= 8 and 0 <= body.col <= 8):
+        raise HTTPException(status_code=422, detail="row and col must be 0–8.")
+
+    _parse_grid(body.grid)
+    solver = StandardSolver()
+    solution, _, _ = solver.solve(body.grid)
+    if solution is None:
+        raise HTTPException(status_code=422, detail="Puzzle has no solution.")
+
+    digit = int(solution[body.row * 9 + body.col])
+    if digit == 0:
+        raise HTTPException(status_code=422, detail="Cell is already filled in the puzzle.")
+
+    return HintResponse(digit=digit)

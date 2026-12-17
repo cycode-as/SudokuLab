@@ -40,6 +40,30 @@ class VisualizeResponse(BaseModel):
     metrics: Metrics
 
 
+class CheckCellRequest(BaseModel):
+    """Check whether a specific digit is correct for a given cell."""
+    grid: str        # 81-char original puzzle grid
+    row: int         # 0–8
+    col: int         # 0–8
+    digit: int       # 1–9
+
+
+class CheckCellResponse(BaseModel):
+    correct: bool
+    # digit is NOT returned to avoid leaking the full solution
+
+
+class HintRequest(BaseModel):
+    """Return the correct digit for a single empty cell."""
+    grid: str        # 81-char original puzzle grid (clues only, zeros for empty)
+    row: int         # 0–8
+    col: int         # 0–8
+
+
+class HintResponse(BaseModel):
+    digit: int       # 1–9
+
+
 class BenchmarkRunRequest(BaseModel):
     puzzle_id: int
     repetitions: int = 5

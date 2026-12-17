@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom'
 
 const links = [
   { to: '/',         label: 'Dashboard' },
+  { to: '/play',     label: 'Play' },
   { to: '/solver',   label: 'Solver' },
   { to: '/analysis', label: 'Analysis' },
   { to: '/reports',  label: 'Reports' },

@@ -29,6 +29,14 @@ export function solveGrid(grid: string, algorithm: string): Promise<SolveRespons
   return apiClient.post<SolveResponse>('/solver/solve', { grid, algorithm }).then((r) => r.data);
 }
 
+export function checkCell(grid: string, row: number, col: number, digit: number): Promise<{ correct: boolean }> {
+  return apiClient.post<{ correct: boolean }>('/solver/check', { grid, row, col, digit }).then((r) => r.data);
+}
+
+export function getHint(grid: string, row: number, col: number): Promise<{ digit: number }> {
+  return apiClient.post<{ digit: number }>('/solver/hint', { grid, row, col }).then((r) => r.data);
+}
+
 export function visualizeGrid(grid: string, algorithm: string, detailLevel: 'key' | 'full' = 'key'): Promise<VisualizeResponse> {
   return apiClient
     .post<VisualizeResponse>('/solver/visualize', { grid, algorithm, detail_level: detailLevel })
