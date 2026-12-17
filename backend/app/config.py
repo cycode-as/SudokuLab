@@ -10,4 +10,4 @@ CORS_ORIGINS = [
     if origin.strip()
 ]
 
-DATASET_PATH: Path = Path(__file__).parent / "data" / "puzzles.json"    
+DATASET_PATH: Path = Path(__file__).parent / "data" / "puzzles.json"
