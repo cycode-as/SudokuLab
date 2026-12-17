@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import CORS_ORIGINS
+from app.routers import analysis, benchmark, export, puzzles, solver
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +32,13 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+app.include_router(puzzles.router, prefix="/api")
+app.include_router(solver.router, prefix="/api")
+app.include_router(benchmark.router, prefix="/api")
+app.include_router(analysis.router, prefix="/api")
+app.include_router(export.router, prefix="/api")
 
 
 @app.exception_handler(StarletteHTTPException)

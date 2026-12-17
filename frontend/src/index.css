@@ -1,0 +1,62 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+  body {
+    background-color: #B8D8D8;
+    min-height: 100vh;
+  }
+}
+
+@layer components {
+  /* ── Primary button — amber ───────────────────────────── */
+  .btn-primary {
+    @apply px-5 py-2.5 text-sm font-bold rounded-2xl shadow-sm
+           active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all;
+    background-color: #F5B800;
+    color: #1A1A2E;
+  }
+  .btn-primary:hover:not(:disabled) { background-color: #D49E00; }
+
+  /* ── Secondary button — teal ─────────────────────────── */
+  .btn-secondary {
+    @apply px-5 py-2.5 text-sm font-bold rounded-2xl shadow-sm text-white
+           active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all;
+    background-color: #4ECDC4;
+  }
+  .btn-secondary:hover:not(:disabled) { background-color: #32B5AC; }
+
+  /* ── Ghost button — white card style ─────────────────── */
+  .btn-ghost {
+    @apply px-5 py-2.5 bg-white text-sm font-semibold rounded-2xl
+           border border-gray-200 shadow-sm
+           active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all;
+    color: #1A1A2E;
+  }
+  .btn-ghost:hover:not(:disabled) { box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+
+  /* ── Danger button — coral ───────────────────────────── */
+  .btn-danger {
+    @apply px-5 py-2.5 text-sm font-bold rounded-2xl shadow-sm text-white
+           active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all;
+    background-color: #E8503A;
+  }
+  .btn-danger:hover:not(:disabled) { background-color: #C73D29; }
+
+  /* ── White card ──────────────────────────────────────── */
+  .card {
+    @apply bg-white rounded-3xl p-6;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+  }
+
+  /* ── Pill label ──────────────────────────────────────── */
+  .pill {
+    @apply inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider;
+  }
+}

@@ -30,6 +30,9 @@ class SolveResponse(BaseModel):
 class VisualizeRequest(BaseModel):
     grid: str
     algorithm: str
+    detail_level: Literal["key", "full"] = "key"
+    # "key"  — SELECT_CELL, PLACE, BACKTRACK, DEAD_END, SOLVED  (~8× fewer steps)
+    # "full" — every CHECK_CANDIDATE step included as well
 
 
 class VisualizeResponse(BaseModel):
