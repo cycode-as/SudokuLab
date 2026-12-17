@@ -1,270 +1,262 @@
-# SudokuLab
+# 🔢 SudokuLab
 
-A Design and Analysis of Algorithms (DAA) course project that compares **Standard Recursive Backtracking** versus **MRV-optimized Backtracking** on a dataset of 30 Sudoku puzzles across three difficulty levels.
+### An Interactive Analysis of Backtracking Algorithms Using Sudoku
 
----
+SudokuLab is a **Design and Analysis of Algorithms (DAA) project** that compares Standard Backtracking and MRV (Minimum Remaining Values) Backtracking for solving Sudoku puzzles.
 
-## Research Objective
+The project investigates how the MRV heuristic affects search efficiency by measuring algorithm operations, visualizing execution steps, and benchmarking both approaches on the same dataset of 30 Sudoku puzzles.
 
-The goal is to experimentally measure how the Minimum Remaining Values (MRV) heuristic affects search efficiency in a constraint-satisfaction problem. Both algorithms solve the same 30 puzzles; seven metrics are collected per solve and aggregated across five repetitions, producing median, average, minimum, and maximum values for rigorous statistical comparison.
+## 🎯 Objectives
 
----
+- Implement Standard and MRV Backtracking algorithms.
+- Compare their search efficiency using measurable performance metrics.
+- Visualize algorithm execution step by step.
+- Explain cell selection, candidate checking, placement, and backtracking.
+- Benchmark both algorithms across different puzzle difficulties.
+- Present comparative results through charts and CSV reports.
 
-## Project Structure
+## ✨ Features
 
-```
-DAA_Project/
-├── backend/          # Python 3.12 FastAPI — all solver logic and API endpoints
-│   ├── app/
-│   │   ├── data/puzzles.json        # 30 verified Sudoku puzzles
-│   │   ├── solvers/                 # Standard and MRV backtracking implementations
-│   │   ├── routers/                 # FastAPI route handlers
-│   │   ├── services/                # Business logic (puzzle, benchmark, analysis)
-│   │   └── workers/                 # Background benchmark worker
-│   └── tests/                       # Pytest test suite
-└── frontend/         # React 18 + TypeScript — four-page SPA
-    ├── src/
-    │   ├── pages/                   # Dashboard, Solver, Analysis, Reports
-    │   ├── components/              # SudokuGrid, VisualizationPlayer, Charts, etc.
-    │   └── hooks/                   # useVisualization, useBenchmarkPoller
-    └── tests/                       # Vitest test suite
-```
+- **Sudoku Solver:** Load dataset puzzles or enter custom puzzles.
+- **Two Algorithms:** Standard Backtracking and MRV Backtracking.
+- **Interactive Visualization:** Observe cell selection, candidate evaluation, number placement, and backtracking.
+- **Step-by-Step Explanations:** Understand why each algorithm operation occurs.
+- **Playback Controls:** Play, pause, step forward, step backward, restart, and adjust visualization speed.
+- **Performance Metrics:** Track seven algorithm performance indicators.
+- **Benchmarking:** Run repeated comparisons across 30 puzzles.
+- **Performance Analysis:** Visualize comparative results using charts.
+- **CSV Export:** Download benchmark execution data for further analysis.
 
----
+## 🧠 Algorithms
 
-## Algorithm Descriptions
+### 1. Standard Backtracking
 
-### Standard Recursive Backtracking
+Uses recursive trial and error to solve Sudoku.
 
-Selects the next empty cell in **row-major order** (left to right, top to bottom) and tries each digit 1–9 in sequence. If a digit causes a conflict, the algorithm backtracks to the previous cell and tries the next digit. This continues until the board is filled (success) or all options are exhausted (failure).
+- Selects the next empty cell in row-major order.
+- Tries digits from 1 to 9.
+- Checks row, column, and 3×3 subgrid constraints.
+- Places valid candidates.
+- Backtracks when a choice leads to an unsuccessful branch.
 
-**Pseudocode:**
+### 2. MRV Backtracking
 
-```
-function STANDARD-BACKTRACK(grid):
-    cell ← next empty cell in row-major order
-    if no empty cell exists:
-        return SOLVED
+Uses the Minimum Remaining Values heuristic to improve cell selection.
 
-    (row, col) ← cell
-    for digit in 1..9:
-        if digit is valid at (row, col):
-            grid[row][col] ← digit
-            if STANDARD-BACKTRACK(grid) = SOLVED:
-                return SOLVED
-            grid[row][col] ← 0   # backtrack
-    return FAILED
-```
+- Evaluates the legal candidates of empty cells.
+- Selects the cell with the fewest available candidates.
+- Tries the available values recursively.
+- Identifies constrained cells and certain dead ends earlier.
 
-### MRV (Minimum Remaining Values) Backtracking
+**Key Difference:** Standard Backtracking selects the next empty cell, whereas MRV selects the most constrained empty cell.
 
-At each recursive step, selects the empty cell with the **fewest legal candidate digits** rather than the next cell in order. This targets the most constrained cell first, pruning many branches early. Ties are broken by row-major position.
+Both algorithms have an exponential worst-case search complexity, but MRV can reduce practical search effort through better variable selection.
 
-**Pseudocode:**
+## 📊 Performance Metrics
 
-```
-function MRV-BACKTRACK(grid):
-    cell ← empty cell with fewest legal candidates (row-major tie-break)
-    if no empty cell exists:
-        return SOLVED
-
-    (row, col) ← cell
-    for digit in candidates(row, col):
-        if digit is valid at (row, col):
-            grid[row][col] ← digit
-            if MRV-BACKTRACK(grid) = SOLVED:
-                return SOLVED
-            grid[row][col] ← 0   # backtrack
-    return FAILED
-```
-
-The key difference: MRV pays an up-front cost to scan all empty cells and count their candidates before each placement, but this investment typically collapses the effective search tree dramatically, especially on medium and hard puzzles.
-
----
-
-## Complexity Analysis
-
-### Time Complexity
-
-| Algorithm | Worst-Case Time |
-|-----------|----------------|
-| Standard Backtracking | O(9^n) |
-| MRV Backtracking | O(9^n) worst case; significantly lower in practice |
-
-Where **n** is the number of empty cells in the puzzle.
-
-**Standard Backtracking** has a worst-case of O(9^n) because, without any heuristic guidance, the algorithm may try all 9 digits at every empty cell before finding or ruling out a solution.
-
-**MRV Backtracking** shares the same theoretical worst-case — no heuristic can eliminate exponential backtracking in degenerate cases — but reduces the **effective branching factor** in practice. By always choosing the most constrained cell first, MRV frequently picks cells with only 1–3 legal candidates instead of up to 9. This shrinks the branching factor from the theoretical maximum of 9 toward the actual average, which for typical Sudoku puzzles is 2–4. The result is a search tree that may be orders of magnitude smaller than the worst case, particularly on harder, more constrained puzzles.
-
-**MRV also exhibits a "fail-fast" effect**: a cell with zero remaining candidates is detected immediately (before any digit is tried), triggering a backtrack earlier than Standard would reach the same dead end. This avoids wasted work along provably fruitless branches.
-
-### Space Complexity
-
-Both algorithms use **O(n)** stack space for the recursion depth, where n ≤ 81. The in-place grid modification means no additional board copies are needed. MRV uses O(81) = O(1) additional space for its candidate-count scan per step.
-
----
-
-## Benchmark Methodology
-
-### Dataset
-
-30 Sudoku puzzles stored in `backend/app/data/puzzles.json`:
-
-| Difficulty | Puzzle IDs | Count |
-|------------|-----------|-------|
-| Easy       | 1–10      | 10    |
-| Medium     | 11–20     | 10    |
-| Hard       | 21–30     | 10    |
-
-All 30 puzzles are verified at application startup to have exactly one unique solution. Any puzzle with zero or multiple solutions causes the backend to refuse to start.
-
-### Repetition Count
-
-Each algorithm is run **5 times** per puzzle (default; configurable via the `repetitions` field in `POST /api/benchmark/run`). Repetitions eliminate timing noise from OS scheduling and JIT warm-up effects.
-
-### Metrics Collected
-
-Seven metrics are recorded for every individual solve:
+Both algorithms are evaluated using seven metrics:
 
 | Metric | Description |
-|--------|-------------|
-| `recursive_calls` | Number of times the backtrack function is invoked |
-| `candidate_placements` | Number of times a digit is placed in a cell |
-| `backtracks` | Number of times a digit is removed and the solver retreats |
-| `dead_ends` | Number of cells where no candidate digit was valid |
-| `candidate_checks` | Total number of digit–cell validity tests performed |
-| `max_recursion_depth` | Deepest recursion level reached during the solve |
-| `execution_time` | Wall-clock time in seconds, measured with `time.perf_counter()` |
+|---|---|
+| Recursive Calls | Number of recursive function calls |
+| Candidate Placements | Number of attempted value placements |
+| Backtracks | Number of removed placements |
+| Dead Ends | Search states with no valid candidates |
+| Candidate Checks | Number of candidate validity checks |
+| Maximum Recursion Depth | Deepest recursive call level |
+| Execution Time | Time taken to solve the puzzle |
 
-### Aggregate Statistics
+## 🧪 Benchmarking
 
-For each metric, across the 5 repetitions per algorithm per puzzle, four aggregate values are computed:
+The benchmarking system evaluates both algorithms using the same dataset.
 
-- **Median** — middle value; robust to outliers (`statistics.median`)
-- **Average** — arithmetic mean (`statistics.mean`)
-- **Minimum** — fastest/cheapest single run
-- **Maximum** — slowest/most expensive single run
+| Parameter | Value |
+|---|---:|
+| Total Puzzles | 30 |
+| Easy | 10 |
+| Medium | 10 |
+| Hard | 10 |
+| Algorithms | 2 |
+| Repetitions per puzzle per algorithm | 5 |
+| Total Executions | 300 |
 
-Results are further grouped by difficulty level (easy / medium / hard) for cross-difficulty trend analysis.
+Results are aggregated using mean, median, minimum, and maximum values.
 
----
+## 🏗️ System Architecture
 
-## Running Locally
+```text
+          React + TypeScript
+                 |
+              Axios
+                 |
+                 v
+            FastAPI Backend
+                 |
+       +---------+---------+
+       |         |         |
+       v         v         v
+    Standard    MRV    Visualization
+   Backtracking Backtracking  Events
+       |         |
+       +----+----+
+            |
+            v
+     Performance Metrics
+            |
+       +----+------+
+       |           |
+       v           v
+   Benchmark    Analysis
+       |           |
+       +-----+-----+
+             |
+             v
+       Charts / CSV
+```
+
+All Sudoku-solving and algorithm execution logic is handled by the backend. The frontend handles visualization, user interaction, and result presentation.
+
+## 🛠️ Tech Stack
+
+| Category | Technology |
+|---|---|
+| Backend | Python 3.12, FastAPI |
+| Validation | Pydantic v2 |
+| Frontend | React 18, TypeScript |
+| Build Tool | Vite |
+| Styling | Tailwind CSS |
+| API Communication | Axios |
+| Charts | Recharts |
+| Background Processing | ThreadPoolExecutor |
+| Backend Testing | Pytest |
+| Frontend Testing | Vitest |
+
+## 📁 Project Structure
+
+```text
+DAA_Project/
+│
+├── backend/
+│   ├── app/
+│   │   ├── data/          # Sudoku puzzle dataset
+│   │   ├── models/        # Data models and schemas
+│   │   ├── solvers/       # Standard and MRV algorithms
+│   │   ├── routers/       # API endpoints
+│   │   ├── services/      # Benchmark and analysis services
+│   │   ├── workers/       # Background benchmark execution
+│   │   └── main.py
+│   ├── tests/
+│   └── requirements.txt
+│
+├── frontend/
+│   ├── src/
+│   │   ├── api/           # API client
+│   │   ├── components/    # Reusable UI components
+│   │   ├── pages/         # Dashboard, Solver, Analysis, Reports
+│   │   ├── hooks/         # Visualization and benchmark hooks
+│   │   ├── types/
+│   │   └── App.tsx
+│   ├── tests/
+│   └── package.json
+│
+└── README.md
+```
+
+## ⚙️ Installation and Setup
 
 ### Prerequisites
 
-- Python 3.12+
-- Node.js 18+ and npm
+- Python 3.12
+- Node.js and npm
+- Git
 
-### Backend
+### 1. Clone the Repository
 
 ```bash
-# From the project root
+git clone https://github.com/cycode-as/SudokuLab
+cd DAA_Project
+```
+
+### 2. Start the Backend
+
+```bash
 cd backend
+python -m venv venv
+```
+
+Activate the virtual environment:
+
+**Windows PowerShell:**
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+**Linux / macOS:**
+```bash
+source venv/bin/activate
+```
+
+Install dependencies and start the server:
+
+```bash
 pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-The API server starts at `http://localhost:8000`. Interactive API docs are available at `http://localhost:8000/docs`.
+Backend: http://localhost:8000
 
-### Frontend
+API Documentation: http://localhost:8000/docs
+
+### 3. Start the Frontend
+
+Open another terminal:
 
 ```bash
-# From the project root (in a separate terminal)
 cd frontend
 npm install
 npm run dev
 ```
 
-The development server starts at `http://localhost:5173`. It proxies all `/api/*` requests to the backend at `http://localhost:8000`, so no CORS configuration is needed during development.
+Frontend: http://localhost:5173
 
-### Running Tests
+## 🧪 Running Tests
 
+**Backend:**
 ```bash
-# Backend tests (from project root)
 cd backend
-pytest
+pytest tests/ -v
+```
 
-# Frontend tests (from project root)
+**Frontend:**
+```bash
 cd frontend
 npm run test
 ```
 
----
+## 📡 API Endpoints
 
-## API Quick Reference
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/puzzles` | Retrieve puzzles |
+| GET | `/api/puzzles/{id}` | Retrieve a specific puzzle |
+| POST | `/api/solver/validate` | Validate a puzzle |
+| POST | `/api/solver/solve` | Solve a puzzle |
+| POST | `/api/solver/visualize` | Generate visualization steps |
+| POST | `/api/benchmark/run` | Start benchmarking |
+| GET | `/api/benchmark/{job_id}` | Check benchmark status |
+| GET | `/api/benchmark/{job_id}/results` | Retrieve benchmark results |
+| GET | `/api/analysis/summary` | Retrieve aggregated statistics |
+| GET | `/api/analysis/comparison` | Compare algorithms |
+| POST | `/api/export/csv` | Export benchmark results |
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/puzzles` | List all 30 puzzles |
-| GET | `/api/puzzles/{id}` | Get a single puzzle by ID |
-| POST | `/api/solver/validate` | Validate a grid string |
-| POST | `/api/solver/solve` | Solve with standard or mrv algorithm |
-| POST | `/api/solver/visualize` | Solve and return step-by-step replay data |
-| POST | `/api/benchmark/run` | Start a benchmark job (returns job ID, HTTP 202) |
-| GET | `/api/benchmark/{job_id}` | Poll job status |
-| GET | `/api/benchmark/{job_id}/results` | Retrieve completed job results |
-| GET | `/api/analysis/summary` | Aggregated stats across all completed jobs |
-| GET | `/api/analysis/comparison` | Side-by-side algorithm comparison by difficulty |
-| POST | `/api/export/csv` | Download all benchmark results as CSV |
+## 📚 Project Purpose
 
----
+SudokuLab demonstrates how heuristic-based optimization can influence the practical performance of recursive search algorithms.
 
-## Benchmark Results
-
-> **Note:** This section will be populated after running `POST /api/benchmark/run` on all 30 puzzles.
->
-> To generate results:
-> 1. Start the backend: `uvicorn app.main:app --reload` from `backend/`
-> 2. Send a benchmark request for each puzzle ID 1–30:
->    ```bash
->    curl -X POST http://localhost:8000/api/benchmark/run \
->         -H "Content-Type: application/json" \
->         -d '{"puzzle_id": <ID>, "repetitions": 5}'
->    ```
-> 3. Poll each returned `job_id` until status is `completed`
-> 4. Retrieve aggregate results from `GET /api/benchmark/{job_id}/results`
-> 5. Or export everything at once via `POST /api/export/csv`
-
-### Easy Puzzles (IDs 1–10) — Placeholder
-
-| Metric | Standard Median | MRV Median | Improvement |
-|--------|----------------|-----------|-------------|
-| recursive_calls | _TBD_ | _TBD_ | _TBD_ |
-| candidate_placements | _TBD_ | _TBD_ | _TBD_ |
-| backtracks | _TBD_ | _TBD_ | _TBD_ |
-| dead_ends | _TBD_ | _TBD_ | _TBD_ |
-| candidate_checks | _TBD_ | _TBD_ | _TBD_ |
-| max_recursion_depth | _TBD_ | _TBD_ | _TBD_ |
-| execution_time (s) | _TBD_ | _TBD_ | _TBD_ |
-
-### Medium Puzzles (IDs 11–20) — Placeholder
-
-| Metric | Standard Median | MRV Median | Improvement |
-|--------|----------------|-----------|-------------|
-| recursive_calls | _TBD_ | _TBD_ | _TBD_ |
-| candidate_placements | _TBD_ | _TBD_ | _TBD_ |
-| backtracks | _TBD_ | _TBD_ | _TBD_ |
-| dead_ends | _TBD_ | _TBD_ | _TBD_ |
-| candidate_checks | _TBD_ | _TBD_ | _TBD_ |
-| max_recursion_depth | _TBD_ | _TBD_ | _TBD_ |
-| execution_time (s) | _TBD_ | _TBD_ | _TBD_ |
-
-### Hard Puzzles (IDs 21–30) — Placeholder
-
-| Metric | Standard Median | MRV Median | Improvement |
-|--------|----------------|-----------|-------------|
-| recursive_calls | _TBD_ | _TBD_ | _TBD_ |
-| candidate_placements | _TBD_ | _TBD_ | _TBD_ |
-| backtracks | _TBD_ | _TBD_ | _TBD_ |
-| dead_ends | _TBD_ | _TBD_ | _TBD_ |
-| candidate_checks | _TBD_ | _TBD_ | _TBD_ |
-| max_recursion_depth | _TBD_ | _TBD_ | _TBD_ |
-| execution_time (s) | _TBD_ | _TBD_ | _TBD_ |
+By combining algorithm implementation, interactive visualization, benchmarking, and performance analysis, it provides an educational environment for understanding backtracking and the role of heuristics in problem-solving.
 
 ---
 
-## Requirements Traceability
-
-_Requirements: 11.1, 11.2, 11.3_
+**Project:** SudokuLab  
+**Domain:** Design and Analysis of Algorithms  
+**Focus:** Comparative Analysis of Standard Backtracking and MRV Backtracking
