@@ -642,7 +642,7 @@ export default function SudokuPlay() {
                   { color: '#32B5AC',  bg: 'rgba(78,205,196,0.12)',        label: 'Hint-filled cell' },
                   { color: '#1A1A2E',  bg: '#FFF0B3',                     label: 'Selected cell' },
                   { color: '#1A1A2E',  bg: 'rgba(245,184,0,0.12)',        label: 'Same number' },
-                ].map(({ color, bg, label }) => (
+                ].map(({ bg, label }) => (
                   <div key={label} className="flex items-center gap-2">
                     <span className="w-5 h-5 rounded-md border border-gray-200 shrink-0 inline-block"
                       style={{ backgroundColor: bg }} />
