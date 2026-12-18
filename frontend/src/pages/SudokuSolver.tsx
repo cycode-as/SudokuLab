@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
 import SudokuGrid from '../components/SudokuGrid';
-import MetricsTable from '../components/MetricsTable';
 import VisualizationPlayer from '../components/VisualizationPlayer';
 import { fetchPuzzles, validateGrid, solveGrid, visualizeGrid } from '../api/client';
 import { useVisualization } from '../hooks/useVisualization';
@@ -406,121 +405,153 @@ export default function SudokuSolver() {
         )}
       </div>
 
-      {/* ══ SECTION B — WORKSPACE ═══════════════════════════════════════════ */}
-      {/* Three-column layout: Grid | Player+Metrics | Step Log */}
-      <div className="grid gap-5" style={{ gridTemplateColumns: 'auto 1fr 320px', alignItems: 'start' }}>
+      {/* ══ SECTION B — WORKSPACE ═══════════════════════════════════════════
+           Layout:  [ Board ]  [ Viz Player ]  [ Execution Log ]
+           The outer row is flex. Board is auto-width. Player takes remaining
+           space. Log is fixed 280px and matches the row height via flex.
+      ═══════════════════════════════════════════════════════════════════════ */}
+      <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'flex-start' }}>
 
-        {/* ── Col 1: Sudoku Grid ───────────────────────────── */}
-        <div className="space-y-3">
-          <div className="card !p-4 flex flex-col items-center gap-3">
-            {isVizActive ? (
-              <SudokuGrid
-                initialGrid={originalGrid}
-                clueGrid={originalGrid}
-                vizGrid={vizState.vizGrid}
-                currentStep={vizState.currentStep}
-                readOnly
-              />
-            ) : (
-              <SudokuGrid
-                key={displayInitial}
-                initialGrid={displayGrid}
-                clueGrid={mode === 'predefined' ? originalGrid : undefined}
-                readOnly={solveResult?.solved === true}
-                onChange={(g) => { setGrid(g); resetSolverState(); }}
-              />
+        {/* ── Col 1: Sudoku Grid (auto width, no stretch) ── */}
+        <div className="card !p-4 shrink-0 flex flex-col items-center gap-3">
+          {isVizActive ? (
+            <SudokuGrid
+              initialGrid={originalGrid}
+              clueGrid={originalGrid}
+              vizGrid={vizState.vizGrid}
+              currentStep={vizState.currentStep}
+              readOnly
+            />
+          ) : (
+            <SudokuGrid
+              key={displayInitial}
+              initialGrid={displayGrid}
+              clueGrid={mode === 'predefined' ? originalGrid : undefined}
+              readOnly={solveResult?.solved === true}
+              onChange={(g) => { setGrid(g); resetSolverState(); }}
+            />
+          )}
+          {isVizSolved && (
+            <div className="w-full rounded-xl px-3 py-2 text-xs font-semibold text-center"
+              style={{ backgroundColor: 'rgba(78,205,196,0.2)', color: '#32B5AC', border: '1px solid rgba(78,205,196,0.3)' }}>
+              ✅ Solved in {vizState.totalSteps} steps!
+            </div>
+          )}
+        </div>
+
+        {/* ── Col 2 + 3 wrapper: takes remaining width, fixed height ───────
+             Give this a fixed height so the execution log can scroll inside. */}
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', gap: '1.25rem', height: '560px', alignItems: 'stretch' }}>
+
+          {/* Col 2: Visualization Player + Metrics in empty space */}
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '1rem', overflowY: 'auto' }}>
+            {isVizActive && <VisualizationPlayer vizState={vizState} />}
+            {!isVizActive && !solveResult && (
+              <div className="card flex flex-col items-center justify-center text-center"
+                style={{ flex: 1, color: '#9ca3af' }}>
+                <span className="text-4xl mb-3">🔍</span>
+                <p className="text-sm font-medium">Validate a puzzle, then click Visualize to watch the algorithm.</p>
+              </div>
             )}
-            {isVizSolved && (
-              <div className="w-full rounded-xl px-3 py-2 text-xs font-semibold text-center"
-                style={{ backgroundColor: 'rgba(78,205,196,0.2)', color: '#32B5AC', border: '1px solid rgba(78,205,196,0.3)' }}>
-                ✅ Solved in {vizState.totalSteps} steps!
+
+            {/* Metrics fill the remaining space in col 2 */}
+            {((isVizActive && vizMetrics) || (solveResult && !isVizActive)) && (
+              <div className="card" style={{ flex: 1 }}>
+                <div className="flex items-center gap-3 mb-3">
+                  <span className="text-xs font-bold uppercase tracking-widest" style={{ color: '#6B7280' }}>
+                    {isVizActive ? 'Algorithm Metrics' : 'Solve Metrics'}
+                  </span>
+                  {isVizActive && (
+                    <span className="text-xs px-2 py-0.5 rounded-full font-semibold"
+                      style={{ backgroundColor: 'rgba(78,205,196,0.15)', color: '#32B5AC' }}>
+                      {vizState.currentIndex + 1} / {vizState.totalSteps} steps
+                    </span>
+                  )}
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.5rem' }}>
+                  {[
+                    { key: 'recursive_calls',      label: 'Recursive Calls', icon: '🔁' },
+                    { key: 'candidate_placements', label: 'Placements',      icon: '📌' },
+                    { key: 'backtracks',           label: 'Backtracks',      icon: '↩️' },
+                    { key: 'dead_ends',            label: 'Dead Ends',       icon: '🚫' },
+                    { key: 'candidate_checks',     label: 'Checks',          icon: '🔍' },
+                    { key: 'max_recursion_depth',  label: 'Max Depth',       icon: '📏' },
+                    { key: 'execution_time',       label: 'Time',            icon: '⏱️' },
+                  ].map(({ key, label, icon }) => {
+                    const m = (isVizActive ? vizMetrics : solveResult?.metrics) as Record<string, number> | null;
+                    if (!m) return null;
+                    const val = m[key];
+                    const formatted = key === 'execution_time' ? `${val.toFixed(4)} s` : val.toLocaleString();
+                    return (
+                      <div key={key} className="rounded-xl px-3 py-2 flex items-center gap-2"
+                        style={{ backgroundColor: '#f9fafb', border: '1px solid #f0f0f0' }}>
+                        <span className="text-sm shrink-0">{icon}</span>
+                        <div className="min-w-0">
+                          <div className="font-mono font-bold text-sm truncate" style={{ color: '#1A1A2E' }}>{formatted}</div>
+                          <div className="text-xs truncate" style={{ color: '#9ca3af' }}>{label}</div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>
-        </div>
 
-        {/* ── Col 2: Visualization Player + Metrics ───────── */}
-        <div className="space-y-4">
-          {isVizActive && <VisualizationPlayer vizState={vizState} />}
-
-          {isVizActive && vizMetrics && (
-            <div>
-              <p className="text-xs font-bold uppercase tracking-widest mb-2 px-1" style={{ color: '#6B7280' }}>
-                Algorithm Metrics
-              </p>
-              <MetricsTable metrics={vizMetrics} />
-            </div>
-          )}
-
-          {solveResult && !isVizActive && (
-            <div>
-              <p className="text-xs font-bold uppercase tracking-widest mb-2 px-1" style={{ color: '#6B7280' }}>
-                Solve Metrics
-              </p>
-              <MetricsTable metrics={solveResult.metrics} />
-            </div>
-          )}
-
-          {!isVizActive && !solveResult && (
-            <div className="card flex flex-col items-center justify-center text-center py-10"
-              style={{ color: '#9ca3af' }}>
-              <span className="text-4xl mb-3">🔍</span>
-              <p className="text-sm font-medium">Validate a puzzle, then click Visualize to watch the algorithm.</p>
-            </div>
-          )}
-        </div>
-
-        {/* ── Col 3: Step Log ─────────────────────────────── */}
-        <div className="card !p-0 overflow-hidden flex flex-col" style={{ height: '540px' }}>
-          {/* Header */}
-          <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between shrink-0">
-            <div>
-              <h2 className="text-xs font-bold uppercase tracking-widest" style={{ color: '#1A1A2E' }}>
-                Execution Log
-              </h2>
+          {/* Col 3: Execution Log — fixed width, internal scroll */}
+          <div className="card !p-0 shrink-0"
+            style={{ width: '280px', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            {/* Header */}
+            <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between shrink-0">
+              <div>
+                <h2 className="text-xs font-bold uppercase tracking-widest" style={{ color: '#1A1A2E' }}>
+                  Execution Log
+                </h2>
+                {isVizActive && (
+                  <p className="text-xs mt-0.5" style={{ color: '#9ca3af' }}>
+                    {vizSteps.length} steps · click any to jump
+                  </p>
+                )}
+              </div>
               {isVizActive && (
-                <p className="text-xs mt-0.5" style={{ color: '#9ca3af' }}>
-                  {vizSteps.length} steps · click any to jump
-                </p>
+                <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-lg"
+                  style={{ backgroundColor: '#f3f4f6', color: '#1A1A2E' }}>
+                  {vizState.currentIndex + 1}/{vizState.totalSteps}
+                </span>
               )}
             </div>
+
+            {/* Legend */}
             {isVizActive && (
-              <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-lg"
-                style={{ backgroundColor: '#f3f4f6', color: '#1A1A2E' }}>
-                {vizState.currentIndex + 1}/{vizState.totalSteps}
-              </span>
+              <div className="px-4 py-2 border-b border-gray-50 flex flex-wrap gap-2 shrink-0"
+                style={{ backgroundColor: '#fafafa' }}>
+                {[
+                  { color: 'rgba(78,205,196,0.4)',  label: 'Select' },
+                  { color: 'rgba(245,184,0,0.4)',   label: 'Check'  },
+                  { color: 'rgba(134,239,172,0.6)', label: 'Place'  },
+                  { color: 'rgba(232,80,58,0.3)',   label: 'Back'   },
+                  { color: 'rgba(253,186,116,0.5)', label: 'Dead'   },
+                ].map(({ color, label }) => (
+                  <span key={label} className="flex items-center gap-1 text-xs" style={{ color: '#6B7280' }}>
+                    <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: color }} />
+                    {label}
+                  </span>
+                ))}
+              </div>
             )}
-          </div>
 
-          {/* Legend row */}
-          {isVizActive && (
-            <div className="px-4 py-2 border-b border-gray-50 flex flex-wrap gap-3 shrink-0"
-              style={{ backgroundColor: '#fafafa' }}>
-              {[
-                { color: 'rgba(78,205,196,0.4)',  label: 'Select' },
-                { color: 'rgba(245,184,0,0.4)',   label: 'Check'  },
-                { color: 'rgba(134,239,172,0.6)', label: 'Place'  },
-                { color: 'rgba(232,80,58,0.3)',   label: 'Back'   },
-                { color: 'rgba(253,186,116,0.5)', label: 'Dead'   },
-              ].map(({ color, label }) => (
-                <span key={label} className="flex items-center gap-1 text-xs" style={{ color: '#6B7280' }}>
-                  <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: color }} />
-                  {label}
-                </span>
-              ))}
+            {/* Scrollable step list — this is the only scroll region */}
+            <div style={{ flex: 1, overflowY: 'auto', padding: '0.5rem' }}>
+              <StepLog
+                steps={vizSteps}
+                currentIndex={vizState.currentIndex}
+                onJump={handleJumpToStep}
+              />
             </div>
-          )}
-
-          {/* Scrollable list */}
-          <div className="flex-1 overflow-y-auto p-2">
-            <StepLog
-              steps={vizSteps}
-              currentIndex={vizState.currentIndex}
-              onJump={handleJumpToStep}
-            />
           </div>
-        </div>
-      </div>
+
+        </div>{/* end col 2+3 wrapper */}
+      </div>{/* end workspace row */}
     </div>
   );
 }

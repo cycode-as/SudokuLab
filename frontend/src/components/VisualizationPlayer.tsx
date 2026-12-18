@@ -61,15 +61,44 @@ export default function VisualizationPlayer({ vizState }: VisualizationPlayerPro
       {/* ── Progress bar (seekable) ──────────────────────── */}
       {hasSteps && (
         <div className="space-y-1">
-          <input
-            type="range"
-            min={0}
-            max={totalSteps - 1}
-            value={currentIndex}
-            onChange={(e) => jumpTo(Number(e.target.value))}
-            className="w-full h-1.5 rounded-full appearance-none cursor-pointer"
-            style={{ accentColor: '#F5B800' }}
-          />
+          {/* Custom styled range — appearance-none hides the track so we rebuild it */}
+          <div style={{ position: 'relative', height: '20px', display: 'flex', alignItems: 'center' }}>
+            {/* Track background */}
+            <div style={{
+              position: 'absolute', left: 0, right: 0, height: '6px',
+              borderRadius: '3px', backgroundColor: '#e5e7eb',
+            }} />
+            {/* Filled portion */}
+            <div style={{
+              position: 'absolute', left: 0, height: '6px',
+              borderRadius: '3px', backgroundColor: '#F5B800',
+              width: `${totalSteps > 1 ? (currentIndex / (totalSteps - 1)) * 100 : 0}%`,
+              transition: 'width 0.1s',
+            }} />
+            {/* Actual range input (transparent, sits on top) */}
+            <input
+              type="range"
+              min={0}
+              max={totalSteps - 1}
+              value={currentIndex}
+              onChange={(e) => jumpTo(Number(e.target.value))}
+              style={{
+                position: 'absolute', left: 0, right: 0, width: '100%',
+                height: '6px', opacity: 0, cursor: 'pointer', margin: 0,
+                accentColor: '#F5B800',
+              }}
+            />
+            {/* Visible thumb */}
+            <div style={{
+              position: 'absolute',
+              left: `calc(${totalSteps > 1 ? (currentIndex / (totalSteps - 1)) * 100 : 0}% - 8px)`,
+              width: '16px', height: '16px', borderRadius: '50%',
+              backgroundColor: '#F5B800', border: '2px solid #fff',
+              boxShadow: '0 1px 4px rgba(0,0,0,0.2)',
+              pointerEvents: 'none',
+              transition: 'left 0.1s',
+            }} />
+          </div>
         </div>
       )}
 
